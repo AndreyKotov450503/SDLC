@@ -1,0 +1,9 @@
+# Gradle / Kotlin caches and build output
+.gradle/
+.kotlin/
+build/
+.vscode/
+
+# Local environment settings
+.env
+.env.*
