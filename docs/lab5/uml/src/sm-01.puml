@@ -1,0 +1,28 @@
+@startuml
+!include common.iuml
+skinparam roundCorner 25
+<style>
+stateDiagram {
+  .outer {
+    RoundCorner 0
+  }
+}
+</style>
+title state machine  **SM-01** Жизненный цикл цели (Goal)
+
+[*] --> Active : создать цель /\nсохранить в snapshot
+
+state "Существует (хранится в workouts_db.json)" as Exists <<outer>> {
+  state "Активна" as Active : do / показывать остаток до целевого\nзначения и срок
+  state "Достигнута" as Achieved : есть результат ≥ целевого значения\nс датой не позже срока
+  state "Просрочена" as Overdue : срок прошёл,\nдостигающего результата нет
+
+  Active --> Achieved : результат записан или изменён\n[значение ≥ цели, дата ≤ срока]
+  Active --> Overdue : наступил срок\n[достигающего результата нет]
+  Achieved --> Active : результат удалён или исправлен\n[срок не наступил]
+  Achieved --> Overdue : результат удалён или исправлен\n[срок наступил]
+  Overdue --> Achieved : история исправлена\n[значение ≥ цели, дата ≤ срока]
+}
+
+Exists --> [*] : удалить цель [подтверждено]
+@enduml

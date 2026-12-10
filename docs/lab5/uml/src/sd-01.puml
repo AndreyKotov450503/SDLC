@@ -1,0 +1,60 @@
+@startuml
+!include common.iuml
+hide footbox
+title sd  **SD-01** Запись тренировки и пересчёт показателей (UC-03, UC-04, UC-12, UC-14)
+
+actor "Пользователь" as U
+participant ":JournalScreen" as V
+participant ":JournalViewModel" as VM
+participant ":RecordWorkoutUseCase" as UCASE
+participant ":JsonRepository" as R
+participant ":Analytics" as A
+participant "<<файловая система>>\n:ФС ОС" as FS
+
+U -> V : нажать «Сохранить»
+activate V
+V -> VM : save(draft)
+activate VM
+VM -> UCASE : execute(draft)
+activate UCASE
+UCASE -> UCASE : validate(draft)
+
+alt данные некорректны
+  UCASE --> VM : ValidationError(поле, причина)
+  VM --> V : показать ошибку у поля
+else данные корректны
+  UCASE -> R : save(expectedRevision, snapshot)
+  activate R
+  create ":workouts_db.tmp" as T
+  R -> T : <<create>>
+  R -> T : write + fsync
+  R -> R : validate(tmp)
+  R -> FS : replace(workouts_db.json), .bak
+  destroy T
+  R --> UCASE : Result.Success
+  deactivate R
+
+  UCASE -> A : recalculate(snapshot)
+  activate A
+  loop для каждой цели
+    A -> A : evaluate(goal)
+  end
+  A --> UCASE : series, goalStatuses
+  deactivate A
+  note right of A
+    {построение графика ≤ 1 с
+    для 10 000 записей}
+    REQ-PERF-001
+  end note
+
+  UCASE --> VM : Saved(snapshot, goalStatuses)
+  VM --> V : обновить историю и график
+  opt цель достигнута
+    VM --> V : показать «Цель достигнута»
+  end
+  V --> U : «Тренировка сохранена»
+end
+deactivate UCASE
+deactivate VM
+deactivate V
+@enduml
